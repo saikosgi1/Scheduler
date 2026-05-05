@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI Store Schedule Maker</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f7fb;
+      margin: 0;
+      padding: 25px;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: auto;
+      background: white;
+      padding: 25px;
+      border-radius: 15px;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+    }
+
+    h1, p {
+      text-align: center;
+    }
+
+    h1 {
+      color: #1f4e79;
+    }
+
+    button {
+      background: #1f4e79;
+      color: white;
+      padding: 12px 18px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      margin: 5px;
+      font-size: 15px;
+    }
+
+    button:hover {
+      background: #163b5d;
+    }
+
+    .danger {
+      background: #c0392b;
+    }
+
+    .danger:hover {
+      background: #922b21;
+    }
+
+    select {
+      padding: 10px;
+      margin: 8px;
+      border-radius: 8px;
+      border: 1px solid #aaa;
+      min-width: 170px;
+    }
+
+    .center {
+      text-align: center;
+      margin: 20px 0;
+    }
+
+    .setup-box {
+      display: none;
+      background: #eef4fb;
+      padding: 18px;
+      border-radius: 10px;
+      margin-top: 20px;
+      text-align: center;
+    }
+
+    .list-box {
+      margin-top: 12px;
+      font-weight: bold;
+      color: #1f4e79;
+      line-height: 1.8;
+    }
+
+    .days-box {
+      margin: 10px 0;
+    }
+
+    .days-box label {
+      margin: 5px 10px;
+      display: inline-block;
+    }
+
+    .warning {
+      background: #fff3cd;
+      color: #856404;
+      padding: 12px;
+      border-radius: 8px;
+      margin-top: 15px;
+      display: none;
+      text-align: center;
+      font-weight: bold;
+      line-height: 1.7;
+    }
+
+    .coverage-needed {
+      color: #c0392b;
+      font-weight: bold;
+    }
+
+    .off {
+      color: #c0392b;
+      font-weight: bold;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 25px;
+    }
+
+    th, td {
+      border: 1px solid #ddd;
+      padding: 12px;
+      text-align: center;
+    }
+
+    th {
+      background: #1f4e79;
+      color: white;
+    }
+
+    tr:nth-child(even) {
+      background: #f2f6fa;
+    }
+
+    @media print {
+      button, .setup-box, .warning {
+        display: none;
+      }
+
+      body {
+        background: white;
+      }
+
+      .container {
+        box-shadow: none;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <h1>AI Store Schedule Maker</h1>
+
+  <p>
+    Dedicated stores, leave requests, automatic weekly schedule, no duplicate employee assignment in the same day.
+  </p>
+
+  <div class="center">
+    <button onclick="startSchedule()">Create Schedule</button>
+    <button onclick="printSchedule()">Print Schedule</button>
+    <button class="danger" onclick="resetAll()">Reset</button>
+  </div>
+
+  <div id="setupBox" class="setup-box">
+
+    <h3>Dedicated Store Setup</h3>
+
+    <select id="employeeDropdown">
+      <option value="">Select Employee</option>
+    </select>
+
+    <select id="storeDropdown">
+      <option value="">Select Store</option>
+    </select>
+
+    <button onclick="addFixedAssignment()">Add Dedicated Store</button>
+
+    <div id="fixedList" class="list-box"></div>
+
+    <hr>
+
+    <h3>Employee Leave Request</h3>
+
+    <select id="leaveEmployeeDropdown">
+      <option value="">Select Employee</option>
+    </select>
+
+    <div class="days-box" id="leaveDaysBox"></div>
+
+    <button onclick="addLeaveRequest()">Add Leave Request</button>
+
+    <div id="leaveList" class="list-box"></div>
+
+    <hr>
+
+    <button onclick="generateFinalSchedule()">Generate Final Schedule</button>
+
+  </div>
+
+  <div id="warningBox" class="warning"></div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Day</th>
+        <th>Marbach</th>
+        <th>Walzem</th>
+        <th>Culebra</th>
+        <th>Wurzbach</th>
+        <th>Ingram</th>
+        <th>San Pedro</th>
+        <th>OFF / Leave</th>
+      </tr>
+    </thead>
+
+    <tbody id="scheduleTable">
+      <tr>
+        <td colspan="8">No schedule created yet.</td>
+      </tr>
+    </tbody>
+  </table>
+
+</div>
+
+<script>
+  const employees = [
+    "Ravi",
+    "Sherry",
+    "Sai",
+    "Swati",
+    "Antonio",
+    "Navya",
+    "Vamsi"
+  ];
+
+  const stores = [
+    "Marbach",
+    "Walzem",
+    "Culebra",
+    "Wurzbach",
+    "Ingram",
+    "San Pedro"
+  ];
+
+  const days = [
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+    "Sunday"
+  ];
+
+  const requiredCount = {
+    "Marbach": 2,
+    "Walzem": 1,
+    "Culebra": 1,
+    "Wurzbach": 1,
+    "Ingram": 1,
+    "San Pedro": 1
+  };
+
+  let fixedAssignments = {};
+  let leaveRequests = {};
+  let employeeOffTracker = {};
+
+  employees.forEach(employee => {
+    fixedAssignments[employee] = null;
+    leaveRequests[employee] = [];
+    employeeOffTracker[employee] = false;
+  });
+
+  const employeeDropdown = document.getElementById("employeeDropdown");
+  const leaveEmployeeDropdown = document.getElementById("leaveEmployeeDropdown");
+  const storeDropdown = document.getElementById("storeDropdown");
+  const leaveDaysBox = document.getElementById("leaveDaysBox");
+
+  employees.forEach(employee => {
+    employeeDropdown.innerHTML += `<option value="${employee}">${employee}</option>`;
+    leaveEmployeeDropdown.innerHTML += `<option value="${employee}">${employee}</option>`;
+  });
+
+  stores.forEach(store => {
+    storeDropdown.innerHTML += `<option value="${store}">${store}</option>`;
+  });
+
+  days.forEach(day => {
+    leaveDaysBox.innerHTML += `
+      <label>
+        <input type="checkbox" class="leaveDay" value="${day}">
+        ${day}
+      </label>
+    `;
+  });
+
+  function startSchedule() {
+    const wantsSetup = confirm(
+      "Do you want to add dedicated stores or employee leave requests?"
+    );
+
+    if (wantsSetup) {
+      document.getElementById("setupBox").style.display = "block";
+    } else {
+      generateFinalSchedule();
+    }
+  }
+
+  function addFixedAssignment() {
+    const employee = employeeDropdown.value;
+    const store = storeDropdown.value;
+
+    if (!employee || !store) {
+      alert("Please select employee and store.");
+      return;
+    }
+
+    fixedAssignments[employee] = store;
+
+    employeeDropdown.value = "";
+    storeDropdown.value = "";
+
+    showFixedList();
+  }
+
+  function showFixedList() {
+    let html = "Dedicated Store List:<br>";
+    let hasData = false;
+
+    employees.forEach(employee => {
+      if (fixedAssignments[employee]) {
+        html += `${employee} → ${fixedAssignments[employee]}<br>`;
+        hasData = true;
+      }
+    });
+
+    document.getElementById("fixedList").innerHTML = hasData ? html : "";
+  }
+
+  function addLeaveRequest() {
+    const employee = leaveEmployeeDropdown.value;
+    const selectedDays = Array.from(document.querySelectorAll(".leaveDay:checked"))
+      .map(input => input.value);
+
+    if (!employee || selectedDays.length === 0) {
+      alert("Please select employee and leave days.");
+      return;
+    }
+
+    leaveRequests[employee] = selectedDays;
+
+    leaveEmployeeDropdown.value = "";
+
+    document.querySelectorAll(".leaveDay").forEach(input => {
+      input.checked = false;
+    });
+
+    showLeaveList();
+  }
+
+  function showLeaveList() {
+    let html = "Leave Request List:<br>";
+    let hasData = false;
+
+    employees.forEach(employee => {
+      if (leaveRequests[employee].length > 0) {
+        html += `${employee} → ${leaveRequests[employee].join(", ")}<br>`;
+        hasData = true;
+      }
+    });
+
+    document.getElementById("leaveList").innerHTML = hasData ? html : "";
+  }
+
+  function generateFinalSchedule() {
+    const table = document.getElementById("scheduleTable");
+    const warningBox = document.getElementById("warningBox");
+
+    table.innerHTML = "";
+    warningBox.style.display = "none";
+    warningBox.innerHTML = "";
+
+    let warnings = [];
+
+    employeeOffTracker = {};
+    employees.forEach(employee => {
+      employeeOffTracker[employee] = false;
+    });
+
+    days.forEach((day, dayIndex) => {
+      let dailySchedule = {
+        "Marbach": [],
+        "Walzem": [],
+        "Culebra": [],
+        "Wurzbach": [],
+        "Ingram": [],
+        "San Pedro": []
+      };
+
+      let assignedToday = new Set();
+
+      let leaveEmployees = employees.filter(employee =>
+        leaveRequests[employee].includes(day)
+      );
+
+      leaveEmployees.forEach(employee => {
+        employeeOffTracker[employee] = true;
+      });
+
+      let offEmployee = null;
+
+      if (leaveEmployees.length === 0) {
+        offEmployee = getNextOffEmployee(dayIndex);
+        employeeOffTracker[offEmployee] = true;
+      }
+
+      let unavailableEmployees = [...leaveEmployees];
+
+      if (offEmployee) {
+        unavailableEmployees.push(offEmployee);
+      }
+
+      let availableEmployees = employees.filter(employee =>
+        !unavailableEmployees.includes(employee)
+      );
+
+      let totalNeeded = 7;
+
+      if (availableEmployees.length < totalNeeded) {
+        warnings.push(
+          `${day}: Only ${availableEmployees.length} employee(s) available, but 7 positions are needed. Coverage Needed will appear.`
+        );
+      }
+
+      assignDedicatedEmployees(
+        dailySchedule,
+        assignedToday,
+        availableEmployees
+      );
+
+      fillSingleEmployeeStores(
+        dailySchedule,
+        assignedToday,
+        availableEmployees
+      );
+
+      fillMarbach(
+        dailySchedule,
+        assignedToday,
+        availableEmployees
+      );
+
+      const offText = leaveEmployees.length > 0
+        ? "Leave: " + leaveEmployees.join(" / ")
+        : offEmployee;
+
+      table.innerHTML += `
+        <tr>
+          <td>${day}</td>
+          <td>${formatCell(dailySchedule["Marbach"], "Marbach")}</td>
+          <td>${formatCell(dailySchedule["Walzem"], "Walzem")}</td>
+          <td>${formatCell(dailySchedule["Culebra"], "Culebra")}</td>
+          <td>${formatCell(dailySchedule["Wurzbach"], "Wurzbach")}</td>
+          <td>${formatCell(dailySchedule["Ingram"], "Ingram")}</td>
+          <td>${formatCell(dailySchedule["San Pedro"], "San Pedro")}</td>
+          <td class="off">${offText}</td>
+        </tr>
+      `;
+    });
+
+    const employeesWithoutOff = employees.filter(employee => !employeeOffTracker[employee]);
+
+    if (employeesWithoutOff.length > 0) {
+      warnings.push(
+        "No OFF or Leave recorded this week for: " + employeesWithoutOff.join(", ")
+      );
+    }
+
+    if (warnings.length > 0) {
+      warningBox.style.display = "block";
+      warningBox.innerHTML = warnings.join("<br>");
+    }
+
+    document.getElementById("setupBox").style.display = "none";
+  }
+
+  function assignDedicatedEmployees(dailySchedule, assignedToday, availableEmployees) {
+    availableEmployees.forEach(employee => {
+      const dedicatedStore = fixedAssignments[employee];
+
+      if (!dedicatedStore) return;
+      if (assignedToday.has(employee)) return;
+
+      if (dailySchedule[dedicatedStore].length < requiredCount[dedicatedStore]) {
+        dailySchedule[dedicatedStore].push(employee);
+        assignedToday.add(employee);
+      }
+    });
+  }
+
+  function fillSingleEmployeeStores(dailySchedule, assignedToday, availableEmployees) {
+    stores.forEach(store => {
+      if (store === "Marbach") return;
+
+      while (dailySchedule[store].length < requiredCount[store]) {
+        const employee = getAvailableEmployee(availableEmployees, assignedToday);
+
+        if (!employee) {
+          dailySchedule[store].push("Coverage Needed");
+          break;
+        }
+
+        dailySchedule[store].push(employee);
+        assignedToday.add(employee);
+      }
+    });
+  }
+
+  function fillMarbach(dailySchedule, assignedToday, availableEmployees) {
+    while (dailySchedule["Marbach"].length < requiredCount["Marbach"]) {
+      const employee = getAvailableEmployee(availableEmployees, assignedToday);
+
+      if (!employee) {
+        dailySchedule["Marbach"].push("Coverage Needed");
+        break;
+      }
+
+      dailySchedule["Marbach"].push(employee);
+      assignedToday.add(employee);
+    }
+  }
+
+  function getAvailableEmployee(availableEmployees, assignedToday) {
+    return availableEmployees.find(employee => !assignedToday.has(employee));
+  }
+
+  function formatCell(employeeList, store) {
+    const needed = requiredCount[store];
+
+    while (employeeList.length < needed) {
+      employeeList.push("Coverage Needed");
+    }
+
+    return employeeList.map(employee => {
+      if (employee === "Coverage Needed") {
+        return `<span class="coverage-needed">Coverage Needed</span>`;
+      }
+
+      return employee;
+    }).join(" / ");
+  }
+
+  function getNextOffEmployee(dayIndex) {
+    for (let i = 0; i < employees.length; i++) {
+      const employee = employees[(dayIndex + i) % employees.length];
+
+      if (!employeeOffTracker[employee]) {
+        return employee;
+      }
+    }
+
+    return employees[dayIndex % employees.length];
+  }
+
+  function resetAll() {
+    fixedAssignments = {};
+    leaveRequests = {};
+    employeeOffTracker = {};
+
+    employees.forEach(employee => {
+      fixedAssignments[employee] = null;
+      leaveRequests[employee] = [];
+      employeeOffTracker[employee] = false;
+    });
+
+    document.getElementById("fixedList").innerHTML = "";
+    document.getElementById("leaveList").innerHTML = "";
+    document.getElementById("warningBox").style.display = "none";
+    document.getElementById("setupBox").style.display = "none";
+
+    document.querySelectorAll(".leaveDay").forEach(input => {
+      input.checked = false;
+    });
+
+    document.getElementById("scheduleTable").innerHTML = `
+      <tr>
+        <td colspan="8">No schedule created yet.</td>
+      </tr>
+    `;
+  }
+
+  function printSchedule() {
+    window.print();
+  }
+</script>
+
+</body>
+</html>
